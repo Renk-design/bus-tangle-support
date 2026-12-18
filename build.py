@@ -1,31 +1,81 @@
 #!/usr/bin/env python3
-"""Privacy policy & support pages for Bus Tangle, one per language, adapted from the Sudoku pages
-(same wording, our name, our purchase, our date). Writes index.html and <lang>/index.html here.
+"""Privacy policy & support pages for Bus Tangle, one per language. The wording lives in texts.json;
+this writes index.html (English) and <lang>/index.html.
 
-    python3 build.py [path to sudoku-support checkout]
+    python3 build.py
 """
-import os, sys
+import json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/code-renk/products/sudoku/support")
 BASE = "/bus-tangle-support/"
-
-# lang: (date line old, new), (purchase phrase old, new)
-LANGS = {
-    "en": (("July 28, 2026", "November 28, 2026"), ("The optional Premium purchase", "The optional Full Game purchase")),
-    "de": (("28. Juli 2026", "28. November 2026"), ("Der optionale Premium-Kauf", "Der optionale Kauf der Vollversion")),
-    "es": (("28 de julio de 2026", "28 de noviembre de 2026"), ("La compra opcional Premium", "La compra opcional del juego completo")),
-    "fr": (("28 juillet 2026", "28 novembre 2026"), ("L’achat facultatif Premium", "L’achat facultatif du jeu complet")),
-    "it": (("28 luglio 2026", "28 novembre 2026"), ("L’acquisto facoltativo Premium", "L’acquisto facoltativo del gioco completo")),
-    "ja": (("2026年7月28日", "2026年11月28日"), ("任意のPremium購入", "任意のフル版購入")),
-    "ko": (("2026년 7월 28일", "2026년 11월 28일"), ("선택 사항인 Premium 구입", "선택 사항인 정식판 구입")),
-    "pt-br": (("28 de julho de 2026", "28 de novembro de 2026"), ("A compra opcional Premium", "A compra opcional do jogo completo")),
-    "ru": (("28 июля 2026", "28 ноября 2026"), ("Необязательная покупка Premium", "Необязательная покупка полной версии")),
-    "uk": (("28 липня 2026", "28 листопада 2026"), ("Необовʼязкова покупка Premium", "Необовʼязкова покупка повної версії")),
-    "zh-hans": (("2026年7月28日", "2026年11月28日"), ("可选的 Premium 购买", "可选的完整版购买")),
-}
 NAMES = [("en", "English"), ("ru", "Русский"), ("uk", "Українська"), ("kk", "Қазақша"), ("de", "Deutsch"), ("fr", "Français"),
          ("es", "Español"), ("pt-br", "Português (BR)"), ("it", "Italiano"), ("ja", "日本語"), ("ko", "한국어"), ("zh-hans", "简体中文")]
+
+PAGE = """<!doctype html>
+<html lang="{html_lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+  :root {{ color-scheme: light dark; }}
+  body {{
+    max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem;
+    font: 17px/1.6 Georgia, 'Times New Roman', serif;
+    color: #1c1c1e; background: #fbfaf7;
+  }}
+  @media (prefers-color-scheme: dark) {{
+    body {{ color: #e6e4df; background: #17181a; }}
+    a {{ color: #9ec1e0; }}
+  }}
+  h1 {{ font-size: 1.6rem; line-height: 1.25; margin-bottom: 0.25rem; }}
+  h2 {{ font-size: 1.2rem; margin-top: 2.2rem; }}
+  .muted {{ opacity: 0.65; font-size: 0.95rem; }}
+  ul {{ padding-left: 1.2rem; }}
+  nav {{ margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(128,128,128,0.35);
+        font-size: 0.9rem; opacity: 0.8; }}
+  nav a {{ white-space: nowrap; }}
+</style>
+</head>
+<body>
+
+<h1>Bus Tangle</h1>
+<p class="muted">{subtitle}</p>
+
+<h2>{h_privacy}</h2>
+<p><strong>Bus Tangle</strong>{intro}</p>
+
+<p><strong>{collect}</strong></p>
+<ul>
+  <li>{events}</li>
+  <li>{identifier}</li>
+  <li>{technical}</li>
+</ul>
+<p>{use}</p>
+
+<p><strong>{never}</strong></p>
+<ul>
+  <li>{no_ads}</li>
+  <li>{no_sdk}</li>
+  <li>{no_account}</li>
+  <li>{storage}</li>
+  <li>{offline}</li>
+</ul>
+
+<p>{purchases}</p>
+
+<p><strong>{children_label}</strong> {children}</p>
+
+<p>{changes}</p>
+
+<h2>{h_support}</h2>
+<p>{support}</p>
+
+{nav}
+
+</body>
+</html>
+"""
 
 
 def nav(current):
@@ -36,68 +86,11 @@ def nav(current):
     return "<nav>" + " · ".join(links) + "</nav>"
 
 
-def adapt(html, lang, date, purchase):
-    out = html
-    for old, new in [("Sudoku Learn &amp; Play — ", "Bus Tangle — "),
-                     ("<h1>Sudoku Learn &amp; Play: No&nbsp;Ads</h1>", "<h1>Bus Tangle</h1>"),
-                     ("<strong>Sudoku Learn &amp; Play: No Ads</strong>", "<strong>Bus Tangle</strong>"),
-                     date, purchase]:
-        assert old in out, (lang, old)
-        out = out.replace(old, new)
-    out = "\n".join(l for l in out.split("\n") if "sudoku.renk-design.com" not in l)
-    start, end = out.index("<nav>"), out.index("</nav>") + len("</nav>")
-    out = out[:start] + nav(lang) + out[end:]
-    assert "sudoku" not in out.lower() and "premium" not in out.lower(), lang
-    return out
-
-
-def write(lang, html):
+texts = json.load(open(os.path.join(HERE, "texts.json"), encoding="utf-8"))
+assert set(texts) == {code for code, _ in NAMES}
+for lang, t in texts.items():
     path = os.path.join(HERE, "index.html") if lang == "en" else os.path.join(HERE, lang, "index.html")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        f.write(html)
-
-
-ru = None
-for lang, (date, purchase) in LANGS.items():
-    src = os.path.join(SRC, "index.html" if lang == "en" else f"{lang}/index.html")
-    html = adapt(open(src, encoding="utf-8").read(), lang, date, purchase)
-    if lang == "ru":
-        ru = html
-    write(lang, html)
-
-# Kazakh: the Sudoku site has none, so it is translated here from the Russian page.
-KK = [
-    ('<html lang="ru">', '<html lang="kk">'),
-    ("Bus Tangle — Политика конфиденциальности и поддержка", "Bus Tangle — Құпиялылық саясаты және қолдау"),
-    ("Политика конфиденциальности и поддержка · Дата вступления в силу: 28 ноября 2026",
-     "Құпиялылық саясаты және қолдау · Күшіне ену күні: 2026 жылғы 28 қараша"),
-    ("<h2>Политика конфиденциальности</h2>", "<h2>Құпиялылық саясаты</h2>"),
-    ("(«Приложение») построено на простом принципе: ваши данные — не наше дело.",
-     "(«Қолданба») қарапайым қағидаға негізделген: сіздің деректеріңіз бізге қатысы жоқ."),
-    ("<strong>Что мы собираем: ничего.</strong>", "<strong>Біз не жинаймыз: ештеңе.</strong>"),
-    ("В Приложении нет рекламы и рекламных SDK.", "Қолданбада жарнама да, жарнамалық SDK да жоқ."),
-    ("В Приложении нет аналитики и никакого трекинга.", "Қолданбада аналитика да, ешқандай бақылау да жоқ."),
-    ("Приложение не требует аккаунта и никогда не запрашивает персональные данные.",
-     "Қолданба аккаунтты талап етпейді және ешқашан жеке деректерді сұрамайды."),
-    ("Приложение работает полностью офлайн и не делает собственных сетевых запросов.",
-     "Қолданба толықтай офлайн жұмыс істейді және өзі желіге сұраныс жібермейді."),
-    ("Прогресс, статистика и настройки хранятся только на вашем устройстве (и в вашей личной резервной копии iCloud, к которой у нас нет доступа).",
-     "Прогресс, статистика және баптаулар тек құрылғыңызда сақталады (және iCloud-тағы жеке сақтық көшірмеңізде — оған біздің қолжетімділігіміз жоқ)."),
-    ("<strong>Встроенные покупки.</strong> Необязательная покупка полной версии полностью обрабатывается Apple через App&nbsp;Store. Мы не получаем и не храним ваши платёжные данные. К транзакции применяется политика конфиденциальности Apple:",
-     "<strong>Қолданба ішіндегі сатып алулар.</strong> Толық нұсқаны қосымша сатып алуды толығымен Apple App&nbsp;Store арқылы өңдейді. Біз төлем деректеріңізді алмаймыз және сақтамаймыз. Транзакцияға Apple-дың құпиялылық саясаты қолданылады:"),
-    ("<strong>Дети.</strong> Приложение не собирает данные ни у кого, включая детей.",
-     "<strong>Балалар.</strong> Қолданба ешкімнен, соның ішінде балалардан да, деректер жинамайды."),
-    ("<strong>Изменения.</strong> Если политика когда-нибудь изменится, обновлённая версия будет опубликована по этому адресу с новой датой вступления в силу.",
-     "<strong>Өзгерістер.</strong> Егер саясат өзгерсе, жаңартылған нұсқасы осы мекенжайда күшіне енудің жаңа күнімен жарияланады."),
-    ("<h2>Поддержка</h2>", "<h2>Қолдау</h2>"),
-    ("Вопросы, сообщения об ошибках и пожелания:", "Сұрақтар, қателер туралы хабарлар немесе ұсыныстар:"),
-]
-kk = ru
-for old, new in KK:
-    assert old in kk, ("kk", old)
-    kk = kk.replace(old, new)
-start, end = kk.index("<nav>"), kk.index("</nav>") + len("</nav>")
-kk = kk[:start] + nav("kk") + kk[end:]
-write("kk", kk)
-print("ok:", ", ".join(c for c, _ in NAMES))
+        f.write(PAGE.format(nav=nav(lang), **t))
+print("ok:", ", ".join(code for code, _ in NAMES))
